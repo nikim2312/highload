@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-service
+  namespace: default
+  labels:
+    app: go-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: go-service
+  template:
+    metadata:
+      labels:
+        app: go-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: go-service
+          image: go-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: LISTEN_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: go-service-config
+                  key: LISTEN_ADDR
+            - name: WINDOW_SIZE
+              valueFrom:
+                configMapKeyRef:
+                  name: go-service-config
+                  key: WINDOW_SIZE
+            - name: ANOMALY_THRESHOLD
+              valueFrom:
+                configMapKeyRef:
+                  name: go-service-config
+                  key: ANOMALY_THRESHOLD
+            - name: WORKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: go-service-config
+                  key: WORKERS
+            - name: REDIS_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: go-service-config
+                  key: REDIS_ADDR
+            - name: PPROF
+              valueFrom:
+                configMapKeyRef:
+                  name: go-service-config
+                  key: PPROF
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
